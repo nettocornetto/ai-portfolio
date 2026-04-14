@@ -1,0 +1,59 @@
+version: "3.9"
+
+services:
+  # ── 1. RAG Chatbot ──────────────────────────────────────────────────────────
+  rag-chatbot:
+    build: ./rag-chatbot
+    ports:
+      - "8001:8001"
+    env_file: .env
+    volumes:
+      - ./rag-chatbot/data:/app/data          # drop .pdf/.txt files here to ingest
+      - chroma_db:/app/chroma_db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── 2. AML Knowledge Graph ──────────────────────────────────────────────────
+  aml-knowledge-graph:
+    build: ./aml-knowledge-graph
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./aml-knowledge-graph/data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── 3. LLM Guardrails Microservice ──────────────────────────────────────────
+  llm-guardrails:
+    build: ./llm-guardrails
+    ports:
+      - "8003:8003"
+    env_file: .env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── 4. Batch Pipeline (run-once job, not a long-running service) ─────────────
+  batch-pipeline:
+    build: ./batch-pipeline
+    volumes:
+      - ./batch-pipeline/data:/app/data
+    environment:
+      - PIPELINE_INPUT_PATH=/app/data/input
+      - PIPELINE_OUTPUT_PATH=/app/data/output
+    profiles:
+      - pipeline     # run with: docker compose --profile pipeline up batch-pipeline
+
+volumes:
+  chroma_db:

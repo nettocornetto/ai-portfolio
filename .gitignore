@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment variables — NEVER commit your real .env
+.env
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Docker
+*.log
+
+# PySpark / Delta
+derby.log
+metastore_db/
+spark-warehouse/
+*.crc
+*.parquet
+batch-pipeline/data/output/
+batch-pipeline/data/input/*.json
+batch-pipeline/data/input/*.csv
+
+# ChromaDB
+rag-chatbot/chroma_db/
+chroma_db/
+
+# Jupyter (if you add notebooks)
+.ipynb_checkpoints/
+*.ipynb
+
+# AWS
+.aws/

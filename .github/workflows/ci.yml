@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install ruff
+      - run: ruff check rag-chatbot/app aml-knowledge-graph/app llm-guardrails/app batch-pipeline/jobs
+
+  test-rag-chatbot:
+    name: Test — RAG Chatbot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r rag-chatbot/requirements.txt
+      - run: pytest rag-chatbot/tests/ -v
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          LLM_MODEL: gpt-4o-mini
+
+  test-aml-graph:
+    name: Test — AML Knowledge Graph
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r aml-knowledge-graph/requirements.txt
+      - run: pytest aml-knowledge-graph/tests/ -v
+
+  test-guardrails:
+    name: Test — LLM Guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r llm-guardrails/requirements.txt
+      - run: pytest llm-guardrails/tests/ -v
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+  test-batch-pipeline:
+    name: Test — Batch Pipeline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r batch-pipeline/requirements.txt
+      - run: pytest batch-pipeline/tests/ -v
+
+  docker-build:
+    name: Docker Build (all services)
+    runs-on: ubuntu-latest
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build RAG Chatbot
+        run: docker build -t rag-chatbot ./rag-chatbot
+      - name: Build AML Graph
+        run: docker build -t aml-knowledge-graph ./aml-knowledge-graph
+      - name: Build LLM Guardrails
+        run: docker build -t llm-guardrails ./llm-guardrails
+      - name: Build Batch Pipeline
+        run: docker build -t batch-pipeline ./batch-pipeline
